@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu Manager | The Taste Hub</title><link rel="stylesheet" href="style.css">
+<style>
+.admin-wrap{max-width:1050px;margin:auto;padding:48px 5%}.admin-head{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}.admin-head h1{font: bold 38px 'Playfair Display',serif;margin:8px 0}.admin-head p,.help{color:var(--muted);font-size:12px;line-height:1.7}.admin-actions{display:flex;gap:9px;flex-wrap:wrap}.admin-btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:11px 15px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:700}.admin-btn.gold{background:var(--accent);color:#21170b;border-color:var(--accent)}.editor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px;margin-top:25px}.edit-card{background:var(--surface);border:1px solid var(--line);padding:16px;border-radius:5px}.edit-card img{width:100%;height:135px;object-fit:cover;border-radius:3px;background:var(--surface2)}.edit-card label{display:block;color:var(--muted);font-size:10px;margin-top:10px}.edit-card input,.edit-card textarea,.edit-card select{width:100%;display:block;margin-top:5px;padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:3px;font-size:11px}.edit-card textarea{resize:vertical}.card-buttons{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.delete-btn{color:#e66;border:1px solid #a44;background:transparent;padding:8px 11px;border-radius:3px;cursor:pointer;font-size:10px}.status{margin-top:18px;padding:12px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.7}.admin-nav{display:flex;gap:15px;align-items:center}.admin-nav a{font-size:12px;color:var(--accent)}
+</style></head>
+<body>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">C</span><span>THE CROWN <b>TASTE</b><small>MENU MANAGER</small></span></a><div class="admin-nav"><a href="index.html">← View website</a><button class="icon-btn" id="themeToggle" aria-label="Switch theme">☀</button></div></header>
+<main class="admin-wrap">
+<div class="admin-head"><div><span class="eyebrow">WEBSITE CONTENT</span><h1>Manage your <em style="color:var(--accent)">menu.</em></h1><p>Edit food names, prices, categories, descriptions and photos. Add new dishes or remove old ones.</p></div><div class="admin-actions"><button class="admin-btn" id="addItem">+ Add food</button><button class="admin-btn gold" id="exportMenu">Download updated menu</button></div></div>
+<div class="status"><b>How updates work:</b> Edit items below, then click <b>Download updated menu</b>. Replace the existing <code>menu-data.js</code> with the downloaded file in your website folder, then publish the folder again to update the live website. Image uploads are included in that file. Keep image files reasonably small.</div>
+<div class="editor-grid" id="editorGrid"></div>
+</main>
+<script src="menu-data.js"></script><script>
+let dishes=JSON.parse(JSON.stringify(window.CROWN_MENU||[]));
+const categories=["Rice","Kottu","Noodles","Pasta","Burgers","Milkshakes","Coffees","Devil & Fries","Buns","Soft Drinks","Other"];
+const grid=document.getElementById("editorGrid");
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){grid.innerHTML=dishes.map((d,i)=>`<article class="edit-card" data-index="${i}">
+<img src="${esc(d.image)}" alt="${esc(d.name)}" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=700&q=80'">
+<label>Food name<input data-field="name" value="${esc(d.name)}"></label>
+<label>Price (LKR)<input data-field="price" type="number" min="0" step="1" value="${Number(d.price)||0}"></label>
+<label>Category<select data-field="category">${[...new Set([...categories,d.category])].map(c=>`<option ${c===d.category?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
+<label>Description<textarea data-field="description" rows="2">${esc(d.description)}</textarea></label>
+<label>Photo URL (optional)<input data-field="image" value="${esc(d.image)}" placeholder="https://..."></label>
+<label>Upload a different photo<input data-photo type="file" accept="image/*"></label>
+<div class="card-buttons"><small style="color:var(--muted)">Item ${i+1}</small><button class="delete-btn" data-delete="${i}">Delete item</button></div>
+</article>`).join("");
+grid.querySelectorAll(".edit-card").forEach(card=>{const i=+card.dataset.index;card.querySelectorAll("[data-field]").forEach(el=>el.addEventListener("change",()=>{let k=el.dataset.field;dishes[i][k]=k==="price"?Number(el.value):el.value;if(k==="image")card.querySelector("img").src=el.value}));card.querySelector("[data-photo]").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(file.size>1200000){alert("Please choose an image under 1.2 MB.");e.target.value="";return}const reader=new FileReader();reader.onload=()=>{dishes[i].image=reader.result;card.querySelector("img").src=reader.result};reader.readAsDataURL(file)});card.querySelector("[data-delete]").onclick=()=>{if(confirm("Delete "+dishes[i].name+"?")){dishes.splice(i,1);render()}}})}
+document.getElementById("addItem").onclick=()=>{dishes.push({name:"New food item",category:"Other",price:0,description:"Add a short description.",image:"https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=700&q=80"});render();grid.lastElementChild.scrollIntoView({behavior:"smooth",block:"center"})};
+document.getElementById("exportMenu").onclick=()=>{const content="window.CROWN_MENU = "+JSON.stringify(dishes,null,2)+";\n";const blob=new Blob([content],{type:"text/javascript"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="menu-data.js";a.click();URL.revokeObjectURL(url);alert("Updated menu-data.js downloaded. Replace the old file in your website folder, then publish again.")};
+document.getElementById("themeToggle").onclick=()=>{const next=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=next;document.getElementById("themeToggle").textContent=next==="light"?"☾":"☀";localStorage.setItem("crown-theme",next)};
+const saved=localStorage.getItem("crown-theme");if(saved){document.documentElement.dataset.theme=saved;document.getElementById("themeToggle").textContent=saved==="light"?"☾":"☀"}render();
+</script></body></html>
